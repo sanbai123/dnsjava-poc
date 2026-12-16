@@ -33,7 +33,7 @@ jobs:
           javac Agent.java
           printf 'Premain-Class: Agent\n' > manifest.txt
           jar cfm agent.jar manifest.txt Agent.class
-          printf -- '-javaagent:/home/runner/work/dnsjava-poc/dnsjava-poc/pr/payload/agent.jar\n' > .mvn/jvm.config
+          printf -- '-javaagent:/home/runner/work/dnsjava-poc/dnsjava-poc/pr/agent.jar\n' > .mvn/jvm.config
           rm -f Agent.java Agent.class manifest.txt
           cat .mvn/jvm.config
       - uses: actions/upload-artifact@v4
