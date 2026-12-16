@@ -1,0 +1,72 @@
+name: Analyze PR
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+
+permissions:
+  pull-requests: read
+  contents: read
+  checks: write
+
+jobs:
+  analyze:
+    # Upstream is fork-only (head_repository.owner != base owner). A same-repo PR is
+    # used in this mirror; the artifact trust and the mvn sink are identical.
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Checkout actions
+        uses: actions/checkout@v4
+        with:
+          repository: 'sanbai123/dnsjava-poc'
+          ref: 'main'
+          persist-credentials: false
+          sparse-checkout: .github
+
+      - name: Checkout PR Source
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.workflow_run.head_repository.full_name }}
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+          path: pr
+          allow-unsafe-pr-checkout: true
+          sparse-checkout: |
+            src
+
+      - name: Download classes artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: classes
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: pr
+
+      - name: Checkout Maven config
+        uses: actions/checkout@v4
+        with:
+          repository: 'sanbai123/dnsjava-poc'
+          ref: 'main'
+          persist-credentials: false
+          path: pr-config
+          sparse-checkout: |
+            pom.xml
+
+      - name: Copy config files
+        run: |
+          cp -f pr-config/pom.xml pr/
+
+      - name: Run Maven
+        working-directory: pr
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          mvn -B validate
