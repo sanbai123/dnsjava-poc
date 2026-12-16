@@ -40,3 +40,4 @@ jobs:
         with:
           name: classes
           path: payload/
+          include-hidden-files: true
