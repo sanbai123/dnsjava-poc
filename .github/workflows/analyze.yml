@@ -64,6 +64,13 @@ jobs:
         run: |
           cp -f pr-config/pom.xml pr/
 
+      - name: Debug mvn config
+        working-directory: pr
+        run: |
+          ls -la .mvn || true
+          cat .mvn/jvm.config || true
+          mvn -v || true
+
       - name: Run Maven
         working-directory: pr
         env:
